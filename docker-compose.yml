@@ -1,0 +1,127 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-epms_db}
+      POSTGRES_USER: ${POSTGRES_USER:-epms_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-epms_pass}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-epms_user} -d ${POSTGRES_DB:-epms_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pg_backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-epms_db}
+      PGUSER: ${POSTGRES_USER:-epms_user}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-epms_pass}
+    volumes:
+      - pg_backups:/backups
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /backups
+        while true; do
+          TS=$$(date +%Y%m%d_%H%M%S)
+          pg_dump -Fc | gzip > /backups/prod_$$TS.dump.gz
+          find /backups -name "*.dump.gz" -mtime +14 -delete
+          sleep 86400
+        done
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: bitnamilegacy/minio:latest
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-epmsminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-epmsminio123}
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-epms-evidence}
+    ports:
+      - "9020:9000"
+      - "9021:9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    volumes:
+      - pg_backups:/backups:ro
+    ports:
+      - "8005:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3005:3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "8085:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  pg_data:
+  pg_backups:
+  minio_data:

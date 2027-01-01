@@ -1,0 +1,21 @@
+import type { NextConfig } from "next";
+
+const INTERNAL_API_URL = process.env.INTERNAL_API_URL || "http://backend:8000";
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  async rewrites() {
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${INTERNAL_API_URL}/api/v1/:path*`,
+      },
+      {
+        source: "/health/:path*",
+        destination: `${INTERNAL_API_URL}/health/:path*`,
+      },
+    ];
+  },
+};
+
+export default nextConfig;

@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --muted-bg: #f1f5f9;
+  --border: #e2e8f0;
+  --fg: #0f172a;
+  --fg-muted: #64748b;
+
+  --primary: #2563eb;
+  --primary-fg: #ffffff;
+  --accent: #eff6ff;
+
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.12);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.12);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.12);
+  --info: #0369a1;
+  --info-soft: rgba(3, 105, 161, 0.12);
+
+  --root-font-size: 17.5px;
+}
+
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --card: #111827;
+  --muted-bg: #1e293b;
+  --border: #1f2937;
+  --fg: #f8fafc;
+  --fg-muted: #94a3b8;
+
+  --primary: #3b82f6;
+  --primary-fg: #ffffff;
+  --accent: rgba(59, 130, 246, 0.16);
+
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+}
+
+html[data-accent="emerald"] { --primary: #059669; --accent: rgba(5, 150, 105, 0.12); }
+html[data-accent="violet"] { --primary: #7c3aed; --accent: rgba(124, 58, 237, 0.12); }
+html[data-accent="amber"] { --primary: #d97706; --accent: rgba(217, 119, 6, 0.12); }
+html[data-accent="rose"] { --primary: #e11d48; --accent: rgba(225, 29, 72, 0.12); }
+
+html[data-font-size="sm"] { --root-font-size: 15.5px; }
+html[data-font-size="md"] { --root-font-size: 17.5px; }
+html[data-font-size="lg"] { --root-font-size: 19px; }
+html[data-font-size="xl"] { --root-font-size: 20.5px; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-muted-bg: var(--muted-bg);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+html {
+  font-size: var(--root-font-size);
+  font-family: "Inter", "Noto Sans Khmer", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.khmer-safe {
+  line-height: 1.6;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--muted-bg) 25%,
+    var(--border) 50%,
+    var(--muted-bg) 75%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}

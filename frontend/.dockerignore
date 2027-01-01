@@ -1,0 +1,7 @@
+node_modules
+.next
+out
+.git
+pnpm-workspace.yaml
+pnpm-lock.yaml
+tsconfig.tsbuildinfo
