@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1 import auth, dashboard_reports_system, payment_provider, pos_workflows, resources
+from app.api.v1 import auth, dashboard_reports_system, integrations_backup, payment_provider, pos_workflows, resources
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 
@@ -58,6 +58,7 @@ async def health_ready():
 # Order matters: specific routers before generic /{resource} router
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(payment_provider.router, prefix="/api/v1")
+app.include_router(integrations_backup.router, prefix="/api/v1")
 app.include_router(pos_workflows.router, prefix="/api/v1")
 app.include_router(dashboard_reports_system.router, prefix="/api/v1")
 app.include_router(resources.router, prefix="/api/v1")

@@ -76,7 +76,7 @@ services:
       minio:
         condition: service_started
     volumes:
-      - pg_backups:/backups:ro
+      - pg_backups:/backups:rw
     ports:
       - "8005:8000"
     healthcheck:

@@ -289,3 +289,81 @@ async def test_khqr_intent_and_webhook_reconciliation(client: AsyncClient):
     assert r_ok1.status_code == 200 and r_ok1.json()["reconciled"] is True
     r_ok2 = await client.post("/api/v1/payments/khqr/webhook", content=ok_body, headers={"Content-Type": "application/json", "X-Provider-Signature": sig})
     assert r_ok2.status_code == 200 and r_ok2.json().get("idempotent") is True
+
+
+@pytest.mark.asyncio
+async def test_backup_restore_and_messaging_integrations(client: AsyncClient):
+    import hashlib, hmac, json, tempfile
+    from app.core.config import settings
+
+    settings.BACKUP_DIR = tempfile.mkdtemp(prefix="epms_test_bkp_")
+    adm = await _login(client, "admin")
+    hdr = {"Authorization": f"Bearer {adm['access_token']}"}
+
+    # Trigger backup, list, export, and dry-run restore
+    r_trig = await client.post("/api/v1/system/backup/trigger", headers=hdr)
+    assert r_trig.status_code == 201
+    fname = r_trig.json()["filename"]
+
+    r_list = await client.get("/api/v1/system/backups", headers=hdr)
+    assert r_list.status_code == 200 and any(x["filename"] == fname for x in r_list.json()["items"])
+
+    r_exp = await client.get(f"/api/v1/system/backup/export?filename={fname}", headers=hdr)
+    assert r_exp.status_code == 200 and r_exp.content[:2] == b"\x1f\x8b"  # gzip header
+
+    r_rest = await client.post(
+        "/api/v1/system/backup/restore",
+        json={"filename": fname, "confirm_phrase": "RESTORE", "dry_run": True},
+        headers=hdr,
+    )
+    assert r_rest.status_code == 200 and r_rest.json()["status"] == "DRY_RUN_VERIFIED"
+
+    # Messaging channels: Telegram, Email, SMS + FR-074 Marketing Consent Suppression
+    r_stat = await client.get("/api/v1/integrations/status", headers=hdr)
+    assert r_stat.status_code == 200
+    assert {"TELEGRAM", "MESSENGER", "SMTP_EMAIL", "SMS_GATEWAY", "KHQR"}.issubset(r_stat.json()["integrations"].keys())
+
+    # Seeded customer Vannak Sok has MARKETING allowed=False, SERVICE_UPDATES allowed=True
+    custs = (await client.get("/api/v1/customers?q=Vannak", headers=hdr)).json()["items"]
+    cid = custs[0]["id"]
+
+    r_mkt = await client.post(
+        "/api/v1/integrations/send",
+        json={"channel": "SMS", "recipient": "012889101", "message": "Promo", "customer_id": cid, "purpose": "MARKETING"},
+        headers=hdr,
+    )
+    assert r_mkt.status_code == 200 and r_mkt.json()["status"] == "SUPPRESSED_NO_CONSENT"
+
+    r_svc = await client.post(
+        "/api/v1/integrations/send",
+        json={"channel": "EMAIL", "recipient": "vannak@example.com", "subject": "Repair Ready", "message": "Ready", "customer_id": cid, "purpose": "SERVICE_UPDATES"},
+        headers=hdr,
+    )
+    assert r_svc.status_code == 200 and r_svc.json()["status"] in ("SANDBOX_LOGGED", "SENT")
+
+    r_tg = await client.post(
+        "/api/v1/integrations/send",
+        json={"channel": "TELEGRAM", "recipient": "12345", "message": "Shift closed"},
+        headers=hdr,
+    )
+    assert r_tg.status_code == 200
+
+    # Telegram webhook
+    r_tg_wh = await client.post("/api/v1/integrations/telegram/webhook", json={"update_id": 99, "message": {"chat": {"id": 123}, "text": "/status"}})
+    assert r_tg_wh.status_code == 200 and r_tg_wh.json()["ok"] is True
+
+    # Messenger GET challenge verification & POST HMAC-SHA256 webhook
+    r_m_get = await client.get(
+        "/api/v1/integrations/messenger/webhook",
+        params={"hub.mode": "subscribe", "hub.verify_token": settings.MESSENGER_VERIFY_TOKEN, "hub.challenge": "CHALLENGE_OK"},
+    )
+    assert r_m_get.status_code == 200 and r_m_get.text == "CHALLENGE_OK"
+
+    m_raw = json.dumps({"object": "page", "entry": [{"id": "1"}]}).encode("utf-8")
+    m_sig = "sha256=" + hmac.new(settings.MESSENGER_APP_SECRET.encode("utf-8"), m_raw, hashlib.sha256).hexdigest()
+    r_m_post = await client.post(
+        "/api/v1/integrations/messenger/webhook",
+        content=m_raw,
+        headers={"Content-Type": "application/json", "X-Hub-Signature-256": m_sig},
+    )
+    assert r_m_post.status_code == 200 and r_m_post.json()["status"] == "EVENT_RECEIVED"

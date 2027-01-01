@@ -38,6 +38,23 @@ class Settings(BaseSettings):
     BAKONG_WEBHOOK_SECRET: str = "epms-khqr-webhook-secret-change-in-prod"
     BAKONG_MODE: str = "SANDBOX"  # SANDBOX | LIVE
 
+    # Messaging & Webhook Integrations (INT-05 / FR-073 / FR-074 / SEC-22)
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_CHAT_ID: str = ""
+    MESSENGER_VERIFY_TOKEN: str = "epms-messenger-verify-token"
+    MESSENGER_PAGE_ACCESS_TOKEN: str = ""
+    MESSENGER_APP_SECRET: str = "epms-messenger-app-secret"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "noreply@epms-bmc.com.kh"
+    SMTP_USE_TLS: bool = True
+    SMS_PROVIDER: str = "GENERIC_HTTP"
+    SMS_API_URL: str = ""
+    SMS_API_KEY: str = ""
+    SMS_SENDER_ID: str = "EPMS-BMC"
+
 
 @lru_cache()
 def get_settings() -> Settings:
