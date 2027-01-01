@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     DEFAULT_TAX_RATE: float = 0.0
     BACKUP_DIR: str = "/backups"
 
+    # Payment Provider / Bakong KHQR Adapter (INT-02 / SEC-17)
+    BAKONG_MERCHANT_ID: str = "EPMS_KH_MERCHANT"
+    BAKONG_WEBHOOK_SECRET: str = "epms-khqr-webhook-secret-change-in-prod"
+    BAKONG_MODE: str = "SANDBOX"  # SANDBOX | LIVE
+
 
 @lru_cache()
 def get_settings() -> Settings:

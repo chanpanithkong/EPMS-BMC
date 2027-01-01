@@ -427,8 +427,8 @@ async def seed_database(db: AsyncSession | None = None) -> None:
 
         # Notifications & Initial Audit Event
         db.add_all([
-            Notification(merchant_id=mid, outlet_id=pp01.id, severity="WARNING", title="Low Stock Alert: SR01 Anker USB-C Cable", message="Available quantity (8) is below reorder threshold (15) at Siem Reap Central.", link="/inv/balances"),
-            Notification(merchant_id=mid, outlet_id=pp01.id, severity="INFO", title="In-Transit Transfer TRF-2027-0001", message="10 units dispatched from PP01 awaiting receipt at SR01.", link="/inv/transfers"),
+            Notification(merchant_id=mid, outlet_id=pp01.id, severity="WARNING", title="Low Stock Alert: SR01 Anker USB-C Cable", message="Available quantity (8) is below reorder threshold (15) at Siem Reap Central.", link="/ops/balances"),
+            Notification(merchant_id=mid, outlet_id=pp01.id, severity="INFO", title="In-Transit Transfer TRF-2027-0001", message="10 units dispatched from PP01 awaiting receipt at SR01.", link="/ops/transfers"),
             Notification(merchant_id=mid, outlet_id=pp01.id, severity="INFO", title="Repair Job REP-2027-0001 Estimate Approved", message="Customer accepted revision 1 ($275.00). Ready for OLED replacement.", link="/rep/workspace"),
             AuditEvent(merchant_id=mid, outlet_id=pp01.id, actor_ref="system", source_ref="EPMS-KH", event_type="SYSTEM_SEEDED", reason="Initial SRS baseline data seeded"),
         ])

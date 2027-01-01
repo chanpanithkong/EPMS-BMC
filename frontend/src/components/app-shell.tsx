@@ -274,9 +274,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setSearchOpen(true)}
               className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted-bg/60 px-3 text-xs text-fg-muted hover:border-primary/40 whitespace-nowrap shrink-0"
             >
-              <Search className="h-3.5 w-3.5" />
-              <span>{tr("Search")}...</span>
-              <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold">
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{tr("Search")}...</span>
+              <kbd className="hidden xl:inline rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold">
                 Ctrl+K
               </kbd>
             </button>

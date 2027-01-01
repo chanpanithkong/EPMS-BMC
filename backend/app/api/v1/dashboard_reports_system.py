@@ -100,10 +100,10 @@ async def dashboard_summary(
         "trend": list(trend_map.values())[-12:],
         "tender_mix": [{"name": k, "value": v} for k, v in mix_map.items()],
         "queues": [
-            {"label": "Available Serialized Devices", "count": avail_devices, "href": "/dev/devices", "tone": "success"},
+            {"label": "Available Serialized Devices", "count": avail_devices, "href": "/ops/devices", "tone": "success"},
             {"label": "Active Repair Jobs", "count": open_repairs, "href": "/rep/workspace", "tone": "warning"},
             {"label": "Open Warranty Claims", "count": open_warranty, "href": "/war/workspace", "tone": "info"},
-            {"label": "In-Transit Stock Transfers", "count": in_transit, "href": "/inv/transfers", "tone": "warning"},
+            {"label": "In-Transit Stock Transfers", "count": in_transit, "href": "/ops/transfers", "tone": "warning"},
             {"label": "Open Cash Register Shifts", "count": open_shifts, "href": "/fin/workspace", "tone": "success"},
         ],
         "recent_sales": [

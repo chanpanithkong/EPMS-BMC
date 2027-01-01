@@ -235,3 +235,57 @@ async def test_attachment_magic_bytes_dashboard_reports_and_trial_balance(client
     assert r_xlsx.status_code == 200 and r_xlsx.content[:2] == b"PK"
     r_pdf = await client.get("/api/v1/reports/RPT-01/export.pdf?locale=en", headers=hdr)
     assert r_pdf.status_code == 200 and r_pdf.content.startswith(b"%PDF-")
+
+
+@pytest.mark.asyncio
+async def test_khqr_intent_and_webhook_reconciliation(client: AsyncClient):
+    import json
+    from app.api.v1.payment_provider import compute_webhook_signature
+
+    cash = await _login(client, "cashier")
+    hdr = {"Authorization": f"Bearer {cash['access_token']}"}
+
+    # Generate KHQR intent
+    r_int = await client.post("/api/v1/payments/khqr/intent", json={"amount": 800.0, "currency": "USD"}, headers=hdr)
+    assert r_int.status_code == 201
+    assert "bakong.kh.gov" in r_int.json()["qr_payload"]
+
+    # Unsigned webhook rejected (SEC-17)
+    bad_body = json.dumps({
+        "merchant_code": "EPMS_KH_MERCHANT",
+        "provider_ref": "KHQR-TEST-01",
+        "event_key": "evt-bad-sig",
+        "currency": "USD",
+        "amount": 800.0,
+    }).encode("utf-8")
+    r_unauth = await client.post("/api/v1/payments/khqr/webhook", content=bad_body, headers={"Content-Type": "application/json"})
+    assert r_unauth.status_code == 401
+
+    # Wrong amount callback against KHQR-TEST-01 ($799 vs $800) rejected with 409 (BR-PAY-02)
+    wrong_amt = json.dumps({
+        "merchant_code": "EPMS_KH_MERCHANT",
+        "provider_ref": "KHQR-TEST-01",
+        "event_key": "evt-wrong-amt",
+        "currency": "USD",
+        "amount": 799.0,
+    }).encode("utf-8")
+    r_mismatch = await client.post(
+        "/api/v1/payments/khqr/webhook",
+        content=wrong_amt,
+        headers={"Content-Type": "application/json", "X-Provider-Signature": compute_webhook_signature(wrong_amt)},
+    )
+    assert r_mismatch.status_code == 409
+
+    # Valid signed callback reconciles & duplicate replay is idempotent (NFR-12)
+    ok_body = json.dumps({
+        "merchant_code": "EPMS_KH_MERCHANT",
+        "provider_ref": "KHQR-TEST-01",
+        "event_key": "evt-ok-800",
+        "currency": "USD",
+        "amount": 800.0,
+    }).encode("utf-8")
+    sig = compute_webhook_signature(ok_body)
+    r_ok1 = await client.post("/api/v1/payments/khqr/webhook", content=ok_body, headers={"Content-Type": "application/json", "X-Provider-Signature": sig})
+    assert r_ok1.status_code == 200 and r_ok1.json()["reconciled"] is True
+    r_ok2 = await client.post("/api/v1/payments/khqr/webhook", content=ok_body, headers={"Content-Type": "application/json", "X-Provider-Signature": sig})
+    assert r_ok2.status_code == 200 and r_ok2.json().get("idempotent") is True
